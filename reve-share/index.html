@@ -45,7 +45,7 @@ async function show() {
     if (d.v !== 1) throw new Error('version')
     const title = new Date(d.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
     const head = el('header'), left = el('div')
-    left.append(el('h1', title)); const under = [typeof d.kind === 'string' && d.kind, d.by && 'Shared by ' + d.by].filter(Boolean).join(' · '); if (under) left.append(el('span', under, 'm'))
+    left.append(el('h1', title)); for (const x of [d.by && 'Shared by ' + d.by, typeof d.kind === 'string' && d.kind]) if (x) left.append(el('div', x, 'm'))
     head.append(left); if (typeof d.net === 'number') head.append(el('strong', cash(d.net), tone(d.net)))
     const out = [head]
     list(d.charts).forEach((c, i) => { if (!/^(png|jpeg|webp)$/.test(c.kind)) return; const m = el('img'); m.alt = 'Chart ' + (i + 1); m.src = 'data:image/' + c.kind + ';base64,' + c.data; out.push(m) })
