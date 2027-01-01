@@ -39,7 +39,7 @@ async function unpack(bytes, max) {
 }
 async function show() {
   try {
-    const s = location.hash.match(/^#s=([\w-]{12})\.([\w-]{22})$/)
+    const s = (location.search + location.hash).match(/[?&#]s=([\w-]{12})\.([\w-]{22})(?![\w-])/)
     const long = location.hash.match(/^#d=([\w-]+)$/); if (!s && !long) throw new Error('link')
     const d = s ? await fetched(s[1], s[2]) : await unpack(bin(long[1]), MAX)
     if (d.v !== 1) throw new Error('version')
@@ -61,9 +61,11 @@ async function show() {
     }
     out.push(el('footer', 'Made with REVE. To keep this day, paste its link into the Shared tab of your REVE journal.', 'm'))
     main.replaceChildren(...out); document.title = title
+    // The date goes back in the address, so a link copied from here gets its preview card too.
+    if (location.host === 'revejournal.github.io' && /^202[4-9]-\d\d-\d\d$/.test(d.date)) history.replaceState(null, '', '/' + d.date + (s ? '?s=' + s[1] + '.' + s[2] : location.hash))
   } catch (e) {
     const gone = e.message === 'gone', later = e.message === 'later' || e instanceof TypeError
-    main.replaceChildren(el('h1', gone ? "This day isn't shared anymore" : "This link doesn't open"), el('p', gone ? 'If it was shared in the last minute, refresh the page shortly.' : later ? 'Check your internet connection, then refresh the page.' : 'Part of it may have been cut off. Open the whole link from the message you got, or ask for it again.', 'm'))
+    main.replaceChildren(el('h1', gone ? "This day isn't shared anymore" : "This link doesn't open"), el('p', gone ? 'If it was shared in the last minute, refresh the page shortly.' : later ? 'Check your internet connection, then refresh the page.' : 'Part of it is missing. If you clicked the title on a preview card, click the full link above the card instead, or ask for the link again.', 'm'))
   }
 }
 addEventListener('hashchange', show); show()
