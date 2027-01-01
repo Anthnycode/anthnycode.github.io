@@ -8,14 +8,13 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src https://raw.githubusercontent.com">
 <title>Shared trading day</title>
 <style>
-:root{color-scheme:dark;font:400 17px/1.6 "Barlow","Segoe UI",system-ui,sans-serif;background:#0b0b0c;color:#f4f4f5}body{margin:0}main{max-width:800px;margin:0 auto;padding:48px 22px 80px}h1{font-size:34px;line-height:1.15;margin:0}h2{font-size:23px;margin:38px 0 8px}p{margin:0 0 14px;white-space:pre-wrap;overflow-wrap:anywhere}.m,.q{color:#a9a9ae}.q{margin:0}.up{color:#2eb67d}.down{color:#f05a48}header{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;align-items:baseline;margin-bottom:22px}header strong{font-size:28px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:9px 0;border-top:1px solid #29292c}td:last-child{text-align:right;font-weight:600}footer{margin-top:52px;font-size:15px}a{color:inherit;text-underline-offset:3px}img{display:block;width:100%;border-radius:14px;margin:22px 0}
+:root{color-scheme:dark;font:400 17px/1.6 "Barlow","Segoe UI",system-ui,sans-serif;background:#0b0b0c;color:#f4f4f5}body{margin:0}main{max-width:800px;margin:0 auto;padding:48px 22px 80px}h1{font-size:34px;line-height:1.15;margin:0}h2{font-size:23px;margin:38px 0 8px}p{margin:0 0 14px;white-space:pre-wrap;overflow-wrap:anywhere}.m,.q{color:#a9a9ae}.q{margin:0}.up{color:#2eb67d}.down{color:#f05a48}header{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;align-items:baseline;margin-bottom:22px}header strong{font-size:28px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:9px 0;border-top:1px solid #29292c}td:last-child{text-align:right;font-weight:600}footer{margin-top:52px;font-size:15px}a{color:inherit;text-underline-offset:3px}img{display:block;width:100%;border-radius:14px;margin:22px 0}.look{border:1px solid #29292c;border-radius:20px;padding:22px;margin:26px 0 22px;display:grid;gap:14px}.look strong{font-size:22px}.bars{display:flex;gap:8px}.bars span{flex:1;height:12px;border-radius:6px}blockquote{margin:0;padding:14px 18px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:20px}.by{font-size:15px;opacity:.7}button{font:600 16px/1 inherit;font-family:inherit;padding:13px 22px;border:0;border-radius:99px;background:#fff;color:#0b0b0c;cursor:pointer}
 </style>
 </head>
 <body>
 <main id="day"><p class="m">Opening the day…</p></main>
 <script>
-// Long links hold the whole day after the #. Short ones hold where it is and the key that opens it.
-// Browsers keep that part of the address to themselves, so this site never receives either one.
+// Long links hold the whole day after the #, which browsers never send to this site. Short ones hold where the day is and the key that opens it.
 const main = document.getElementById('day'), MAX = 2000000, DAYS = 'https://raw.githubusercontent.com/Anthnycode/anthnycode.github.io/days/'
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e }
 const cash = (n) => (n > 0 ? '+' : n < 0 ? '\u2212' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -37,8 +36,23 @@ async function unpack(bytes, max) {
   for (;;) { const { done, value } = await reader.read(); if (done) break; if ((size += value.length) > max) throw new Error('too big'); parts.push(value) }
   return JSON.parse(await new Blob(parts).text())
 }
+// A shared layout: a theme's colors and some quotes. It only ever sets colors that look like colors.
+async function layout(code) {
+  let d; try { d = await unpack(bin(code), MAX) } catch { throw new Error('link') }
+  const t = d.theme || {}, hex = (k) => { if (!/^#[0-9a-f]{6}$/.test(t[k])) throw new Error('color'); return t[k] }
+  if (d.v !== 1) throw new Error('version')
+  const box = el('section', undefined, 'look'), bars = el('div', undefined, 'bars'), put = (e, o) => { Object.assign(e.style, o); return e }
+  put(box, { background: hex('bg'), color: hex('ink') })
+  for (const k of ['accent', 'up', 'down', 'panel']) bars.append(put(el('span'), { background: hex(k) }))
+  box.append(el('strong', String(t.name || 'Theme').slice(0, 30)), bars)
+  for (const q of list(d.quotes).slice(0, 50)) { const b = put(el('blockquote', q.text), { background: hex('panel') }); if (q.by) b.append(el('div', q.by, 'by')); box.append(b) }
+  const how = el('p', 'To use it, copy this page\u2019s link, open Layouts in REVE and paste it there.'), copy = el('button', 'Copy link')
+  copy.onclick = () => navigator.clipboard.writeText(location.href).then(() => { copy.textContent = 'Copied' }, () => { copy.textContent = 'Copy it from the address bar' })
+  main.replaceChildren(el('h1', String(d.name || 'REVE layout').slice(0, 40)), el('div', 'A layout for REVE', 'm'), box, how, copy, el('footer', 'Made with REVE', 'm')); document.title = main.firstChild.textContent
+}
 async function show() {
   try {
+    const look = (location.search + location.hash).match(/[?&#]l=([\w-]+)/); if (look) return await layout(look[1])
     const s = (location.search + location.hash).match(/[?&#]s=([\w-]{12})\.([\w-]{22})(?![\w-])/)
     const long = location.hash.match(/^#d=([\w-]+)$/); if (!s && !long) throw new Error('link')
     const d = s ? await fetched(s[1], s[2]) : await unpack(bin(long[1]), MAX)
