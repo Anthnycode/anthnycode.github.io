@@ -63,7 +63,7 @@ async function show() {
     main.replaceChildren(...out); document.title = title
   } catch (e) {
     const gone = e.message === 'gone', later = e.message === 'later' || e instanceof TypeError
-    main.replaceChildren(el('h1', gone ? "This day isn't shared anymore" : "This link doesn't open"), el('p', gone ? 'If it was shared in the last minute, refresh the page shortly.' : later ? 'Check your internet connection, then refresh the page.' : 'Part of it may have been cut off. Ask for it again.', 'm'))
+    main.replaceChildren(el('h1', gone ? "This day isn't shared anymore" : "This link doesn't open"), el('p', gone ? 'If it was shared in the last minute, refresh the page shortly.' : later ? 'Check your internet connection, then refresh the page.' : 'Part of it may have been cut off. Open the whole link from the message you got, or ask for it again.', 'm'))
   }
 }
 addEventListener('hashchange', show); show()
